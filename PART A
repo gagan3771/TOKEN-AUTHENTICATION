@@ -1,0 +1,49 @@
+// server.js
+const express = require('express');
+const app = express();
+
+// Middleware 1: logging middleware (applied to ALL routes)
+app.use((req, res, next) => {
+  const now = new Date().toISOString();
+  console.log(`[${now}] ${req.method} ${req.originalUrl}`);
+  next();
+});
+
+// Middleware 2: bearer token authentication middleware
+const authenticateToken = (req, res, next) => {
+  const authHeader = req.headers['authorization'];
+  if (!authHeader) {
+    return res.status(401).json({ error: 'Authorization header missing' });
+  }
+
+  const parts = authHeader.split(' ');
+  if (parts.length !== 2 || parts[0] !== 'Bearer') {
+    return res.status(401).json({ error: 'Malformed authorization header' });
+  }
+
+  const token = parts[1];
+  const expectedToken = 'mysecrettoken';
+
+  if (token !== expectedToken) {
+    return res.status(403).json({ error: 'Invalid token' });
+  }
+
+  // token is valid
+  next();
+};
+
+// Public route (no authentication needed)
+app.get('/public', (req, res) => {
+  res.json({ message: 'This is a public route — no authentication required.' });
+});
+
+// Protected route (requires correct Bearer token)
+app.get('/protected', authenticateToken, (req, res) => {
+  res.json({ message: 'You have accessed a protected route with a valid Bearer token.' });
+});
+
+// Start server
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+});
